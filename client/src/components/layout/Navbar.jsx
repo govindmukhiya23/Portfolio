@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Monitor, Moon, Sun, Shield } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { PillNav } from '../../animations';
 import { useTheme } from '../../context/ThemeContext';
 import { usePortfolio } from '../../context/PortfolioContext';
@@ -75,15 +75,6 @@ export default function Navbar() {
             )}
             <span className="hidden sm:inline capitalize">{mode}</span>
           </button>
-
-          <Link
-            to="/admin/login"
-            aria-label="Admin Panel"
-            title="Admin Panel"
-            className="h-11 w-11 rounded-full surface-card flex items-center justify-center transition-transform hover:scale-105"
-          >
-            <Shield className="w-4 h-4" />
-          </Link>
         </div>
       </div>
     </header>
