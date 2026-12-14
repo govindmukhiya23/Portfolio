@@ -1,0 +1,15 @@
+{
+  "name": "govind-portfolio",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Intelligent Developer Portfolio V2.0 for M Govind Mukhiya",
+  "scripts": {
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "build": "npm --prefix client run build",
+    "seed": "npm --prefix server run seed",
+    "test:client": "npm --prefix client run test",
+    "test:server": "npm --prefix server run test",
+    "test": "npm run test:server && npm run test:client"
+  }
+}

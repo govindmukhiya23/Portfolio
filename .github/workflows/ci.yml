@@ -1,0 +1,26 @@
+name: Portfolio CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install server dependencies
+        run: npm --prefix server ci
+      - name: Run server tests
+        run: npm --prefix server test
+      - name: Install client dependencies
+        run: npm --prefix client ci
+      - name: Run client tests
+        run: npm --prefix client test
+      - name: Build client
+        run: npm --prefix client run build
