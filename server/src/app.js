@@ -16,7 +16,13 @@ import webhookRoutes from './routes/webhookRoutes.js';
 export function createApp() {
   const app = express();
 
-  const allowedOrigins = env.CLIENT_URL.split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
+  const allowedOrigins = Array.from(
+    new Set([
+      ...env.CLIENT_URL.split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean),
+      'https://mrgovindmukhiya.netlify.app',
+      'https://mrgovindmuk.netlify.app'
+    ])
+  );
 
   app.set('trust proxy', 1);
   app.use(
@@ -42,7 +48,7 @@ export function createApp() {
         if (!origin || allowedOrigins.includes(origin) || env.NODE_ENV === 'test') {
           return cb(null, true);
         }
-        return cb(new Error('Origin not allowed by CORS'));
+        return cb(null, false);
       },
       credentials: true
     })
