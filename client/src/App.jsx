@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from './context/ThemeContext';
@@ -44,7 +44,14 @@ const queryClient = new QueryClient({
 });
 
 function ThemedRoutes() {
-  const { themeSettings } = usePortfolio();
+  const { themeSettings, profile, site } = usePortfolio();
+
+  useEffect(() => {
+    const iconUrl = site?.faviconUrl || profile?.avatarUrl;
+    if (!iconUrl) return;
+    const link = document.querySelector("link[rel='icon']");
+    if (link) link.href = iconUrl;
+  }, [site?.faviconUrl, profile?.avatarUrl]);
 
   return (
     <ThemeProvider
