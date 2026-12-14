@@ -8,6 +8,18 @@ export const api = axios.create({
   timeout: 15000
 });
 
+export const TOKEN_KEY = 'admin_access_token';
+
+api.interceptors.request.use(config => {
+  try {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    if (token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {}
+  return config;
+});
+
 let refreshing = null;
 
 api.interceptors.response.use(
@@ -18,8 +30,12 @@ api.interceptors.response.use(
       original._retry = true;
       try {
         refreshing = refreshing || api.post('/auth/refresh');
-        await refreshing;
+        const refreshRes = await refreshing;
         refreshing = null;
+        const nextToken = refreshRes.data?.data?.accessToken;
+        try {
+          if (nextToken) sessionStorage.setItem(TOKEN_KEY, nextToken);
+        } catch {}
         return api(original);
       } catch {
         refreshing = null;

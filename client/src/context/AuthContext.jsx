@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api } from '../services/api';
+import { api, TOKEN_KEY } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -24,6 +24,10 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
+    const token = res.data?.data?.accessToken;
+    try {
+      if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    } catch {}
     setAdmin(res.data?.data?.admin || null);
     return res.data;
   };
@@ -32,6 +36,9 @@ export function AuthProvider({ children }) {
     try {
       await api.post('/auth/logout');
     } finally {
+      try {
+        sessionStorage.removeItem(TOKEN_KEY);
+      } catch {}
       setAdmin(null);
     }
   };

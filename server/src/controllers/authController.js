@@ -14,7 +14,7 @@ function cookieOptions(maxAgeMs) {
   return {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
-    sameSite: env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
     maxAge: maxAgeMs,
     path: '/'
   };
