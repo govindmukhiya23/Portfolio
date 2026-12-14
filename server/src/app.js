@@ -16,7 +16,7 @@ import webhookRoutes from './routes/webhookRoutes.js';
 export function createApp() {
   const app = express();
 
-  const allowedOrigins = env.CLIENT_URL.split(',').map(s => s.trim()).filter(Boolean);
+  const allowedOrigins = env.CLIENT_URL.split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
 
   app.set('trust proxy', 1);
   app.use(
