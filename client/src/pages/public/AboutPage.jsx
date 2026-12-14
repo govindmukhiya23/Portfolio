@@ -18,7 +18,7 @@ export default function AboutPage() {
   const { data: experiences = [] } = useQuery({ queryKey: ['experience'], queryFn: () => fetchJson('/experience') });
   const { data: educations = [] } = useQuery({ queryKey: ['education'], queryFn: () => fetchJson('/education') });
 
-  const avatarSrc = profile?.avatarUrl || 'https://github.com/govindmukhiya23.png';
+  const avatarSrc = profile?.avatarUrl || 'https://avatars.githubusercontent.com/govindmukhiya23';
 
   return (
     <div className="space-y-16 pb-12">

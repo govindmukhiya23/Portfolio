@@ -87,7 +87,7 @@ export default function HomePage() {
   const avatarSrc =
     profile?.avatarUrl ||
     ghStat?.rawSnapshot?.avatarUrl ||
-    'https://github.com/govindmukhiya23.png';
+    'https://avatars.githubusercontent.com/govindmukhiya23';
 
   return (
     <div className="space-y-24 pb-12">
