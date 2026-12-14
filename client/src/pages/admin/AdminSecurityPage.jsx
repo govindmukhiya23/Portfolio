@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Key, Trash2 } from 'lucide-react';
 import { api, fetchJson } from '../../services/api';
@@ -7,10 +7,42 @@ export default function AdminSecurityPage() {
   const qc = useQueryClient();
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
   const [msg, setMsg] = useState('');
+  const [visitorSearch, setVisitorSearch] = useState('');
+  const [nameFilter, setNameFilter] = useState('all');
+  const [deviceFilter, setDeviceFilter] = useState('all');
+  const [pageFilter, setPageFilter] = useState('all');
 
   const { data: sessions = [] } = useQuery({ queryKey: ['admin-sessions'], queryFn: () => fetchJson('/auth/sessions') });
   const { data: logs = [] } = useQuery({ queryKey: ['admin-audit-logs'], queryFn: () => fetchJson('/admin/audit-logs') });
   const { data: analytics } = useQuery({ queryKey: ['admin-analytics'], queryFn: () => fetchJson('/admin/analytics/summary') });
+
+  const visitors = analytics?.recentVisitors || [];
+  const visitedPages = useMemo(() => {
+    const set = new Set();
+    visitors.forEach(v => {
+      if (v.lastPath) set.add(v.lastPath);
+      (v.pathsVisited || []).forEach(p => set.add(p));
+    });
+    return Array.from(set).sort();
+  }, [visitors]);
+
+  const filteredVisitors = useMemo(() => {
+    const q = visitorSearch.trim().toLowerCase();
+    return visitors.filter(v => {
+      const hasName = Boolean(v.name && v.name.trim());
+      if (nameFilter === 'named' && !hasName) return false;
+      if (nameFilter === 'unnamed' && hasName) return false;
+      if (deviceFilter !== 'all' && v.deviceCategory !== deviceFilter) return false;
+      const pages = v.pathsVisited?.length ? v.pathsVisited : [v.lastPath].filter(Boolean);
+      if (pageFilter !== 'all' && !pages.includes(pageFilter)) return false;
+      if (!q) return true;
+      return (
+        (v.name || '').toLowerCase().includes(q) ||
+        (v.visitorId || '').toLowerCase().includes(q) ||
+        pages.some(p => p.toLowerCase().includes(q))
+      );
+    });
+  }, [visitors, visitorSearch, nameFilter, deviceFilter, pageFilter]);
 
   const revokeSession = useMutation({
     mutationFn: id => api.delete(`/auth/sessions/${id}`),
@@ -118,28 +150,88 @@ export default function AdminSecurityPage() {
         </div>
       </div>
 
-      <div className="surface-card rounded-2xl p-6 space-y-3">
-        <h2 className="font-display font-semibold text-base">
-          Tracked Visitors ({analytics?.totalVisitors || 0})
-        </h2>
-        <div className="space-y-1.5 text-xs max-h-64 overflow-y-auto">
-          {(analytics?.recentVisitors || []).length === 0 ? (
-            <p className="opacity-65">No fingerprinted visitors recorded yet.</p>
+      <div className="surface-card rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display font-semibold text-base">
+            Tracked Visitors ({filteredVisitors.length} / {analytics?.totalVisitors || 0})
+          </h2>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <input
+              type="search"
+              value={visitorSearch}
+              onChange={e => setVisitorSearch(e.target.value)}
+              placeholder="Search name, ID, or page..."
+              className="px-3 py-1.5 rounded-xl border bg-transparent"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            />
+            <select
+              value={nameFilter}
+              onChange={e => setNameFilter(e.target.value)}
+              className="px-2.5 py-1.5 rounded-xl border"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-elevated)' }}
+            >
+              <option value="all">All visitors</option>
+              <option value="named">Named only</option>
+              <option value="unnamed">Unnamed only</option>
+            </select>
+            <select
+              value={deviceFilter}
+              onChange={e => setDeviceFilter(e.target.value)}
+              className="px-2.5 py-1.5 rounded-xl border"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-elevated)' }}
+            >
+              <option value="all">All devices</option>
+              <option value="desktop">Desktop</option>
+              <option value="mobile">Mobile</option>
+              <option value="tablet">Tablet</option>
+            </select>
+            <select
+              value={pageFilter}
+              onChange={e => setPageFilter(e.target.value)}
+              className="px-2.5 py-1.5 rounded-xl border"
+              style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-elevated)' }}
+            >
+              <option value="all">All pages</option>
+              {visitedPages.map(p => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="space-y-2 text-xs max-h-80 overflow-y-auto">
+          {filteredVisitors.length === 0 ? (
+            <p className="opacity-65">No matching visitors found.</p>
           ) : (
-            (analytics?.recentVisitors || []).map(v => (
-              <div key={v.visitorId} className="flex flex-wrap items-center justify-between gap-2 border-b pb-1.5" style={{ borderColor: 'var(--border-subtle)' }}>
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-semibold truncate">{v.name || 'Unnamed visitor'}</span>
-                  <span className="font-mono opacity-60 text-[11px]">{v.visitorId.slice(0, 10)}</span>
+            filteredVisitors.map(v => {
+              const pages = v.pathsVisited?.length ? v.pathsVisited : [v.lastPath].filter(Boolean);
+              return (
+                <div key={v.visitorId} className="border-b pb-2 space-y-1" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-semibold truncate">{v.name || 'Unnamed visitor'}</span>
+                      <span className="font-mono opacity-60 text-[11px]">{v.visitorId.slice(0, 10)}</span>
+                    </div>
+                    <div className="flex items-center gap-3 opacity-75">
+                      <span>{v.visitCount} {v.visitCount === 1 ? 'visit' : 'visits'}</span>
+                      <span>{v.deviceCategory}</span>
+                      <span>{new Date(v.lastSeenAt).toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {pages.map(p => (
+                      <span
+                        key={p}
+                        className="px-2 py-0.5 rounded-md font-mono text-[11px] border opacity-80"
+                        style={{ borderColor: 'var(--border-subtle)' }}
+                      >
+                        {p}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 opacity-75">
-                  <span>{v.visitCount} {v.visitCount === 1 ? 'visit' : 'visits'}</span>
-                  <span className="font-mono">{v.lastPath}</span>
-                  <span>{v.deviceCategory}</span>
-                  <span>{new Date(v.lastSeenAt).toLocaleString()}</span>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

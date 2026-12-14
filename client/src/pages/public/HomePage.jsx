@@ -21,6 +21,7 @@ import { usePortfolio } from '../../context/PortfolioContext';
 import { useTheme } from '../../context/ThemeContext';
 import { fetchJson } from '../../services/api';
 import { SeoHead } from '../../components/common/StateFeedback';
+import { resolveAssetUrl } from '../../components/common/ImageUploadField';
 import { CERT_COVERS, ORBIT_BADGES, PROJECT_FALLBACK_COVERS } from '../../utils/showcaseData';
 
 const TECH_LOGOS = [
@@ -43,7 +44,7 @@ export default function HomePage() {
   const featuredProjects = projects.filter(p => p.featured);
   const displayProjects = featuredProjects.length ? featuredProjects : projects;
   const projectGalleryItems = projects.map((p, idx) => ({
-    image: p.coverImage || PROJECT_FALLBACK_COVERS[idx % PROJECT_FALLBACK_COVERS.length],
+    image: resolveAssetUrl(p.coverImage) || PROJECT_FALLBACK_COVERS[idx % PROJECT_FALLBACK_COVERS.length],
     text: p.title,
     description: p.tagline || p.overview,
     slug: p.slug
@@ -310,8 +311,8 @@ export default function HomePage() {
           {displayProjects.slice(0, 3).map(project => (
             <Link key={project._id} to={`/projects/${project.slug}`} className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4 hover:-translate-y-1 transition-transform">
               <div className="space-y-3">
-                {project.coverImage && (
-                  <img src={project.coverImage} alt={project.title} className="w-full h-36 object-cover rounded-xl" />
+                {resolveAssetUrl(project.coverImage) && (
+                  <img src={resolveAssetUrl(project.coverImage)} alt={project.title} className="w-full h-36 object-cover rounded-xl" />
                 )}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs px-2.5 py-1 rounded-full border" style={{ borderColor: 'var(--border-subtle)' }}>

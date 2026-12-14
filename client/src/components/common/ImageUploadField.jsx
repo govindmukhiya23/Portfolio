@@ -5,8 +5,9 @@ import { api, API_BASE_URL } from '../../services/api';
 const SERVER_ROOT = API_BASE_URL.replace(/\/api\/v1$/, '');
 
 export function resolveAssetUrl(url) {
-  if (!url) return '';
-  return url.startsWith('/uploads/') ? `${SERVER_ROOT}${url}` : url;
+  const raw = typeof url === 'string' ? url : url && typeof url === 'object' ? url.url || '' : '';
+  if (!raw) return '';
+  return raw.startsWith('/uploads/') ? `${SERVER_ROOT}${raw}` : raw;
 }
 
 export default function ImageUploadField({ label, value, onChange, placeholder = 'https://... or upload from computer' }) {
@@ -34,13 +35,16 @@ export default function ImageUploadField({ label, value, onChange, placeholder =
     }
   };
 
+  const inputVal = typeof value === 'string' ? value : value && typeof value === 'object' ? value.url || '' : '';
+  const previewSrc = resolveAssetUrl(inputVal);
+
   return (
     <div className="space-y-1.5">
       {label && <label className="block text-xs font-medium">{label}</label>}
       <div className="flex items-center gap-2">
         <input
           type="text"
-          value={value || ''}
+          value={inputVal}
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           className="flex-1 px-3 py-2 rounded-xl border bg-transparent text-xs min-w-0"
@@ -56,9 +60,9 @@ export default function ImageUploadField({ label, value, onChange, placeholder =
         </label>
       </div>
       {error && <p className="text-[11px] text-red-400">{error}</p>}
-      {value && (
+      {previewSrc && (
         <img
-          src={resolveAssetUrl(value)}
+          src={previewSrc}
           alt={label || 'Preview'}
           className="h-16 w-24 object-cover rounded-lg border"
           style={{ borderColor: 'var(--border-subtle)' }}

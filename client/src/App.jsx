@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { Component, lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from './context/ThemeContext';
@@ -43,6 +43,37 @@ const queryClient = new QueryClient({
   }
 });
 
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6 text-center">
+          <div className="surface-card rounded-2xl p-6 max-w-md space-y-3">
+            <h1 className="font-display text-lg font-bold">Something went wrong</h1>
+            <p className="text-xs opacity-75">{this.state.error.message || 'An unexpected UI error occurred.'}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-full text-xs font-semibold text-white cursor-pointer"
+              style={{ backgroundColor: 'var(--accent-primary)' }}
+            >
+              Reload Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function ThemedRoutes() {
   const { themeSettings, profile, site } = usePortfolio();
 
@@ -59,8 +90,9 @@ function ThemedRoutes() {
       primaryAccent={themeSettings?.primaryAccent}
       secondaryAccent={themeSettings?.secondaryAccent}
     >
-      <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm opacity-65">Loading...</div>}>
-        <Routes>
+      <ErrorBoundary>
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm opacity-65">Loading...</div>}>
+          <Routes>
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
@@ -99,8 +131,9 @@ function ThemedRoutes() {
             <Route path="appearance" element={<AdminAppearancePage />} />
             <Route path="security" element={<AdminSecurityPage />} />
           </Route>
-        </Routes>
-      </Suspense>
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
     </ThemeProvider>
   );
 }

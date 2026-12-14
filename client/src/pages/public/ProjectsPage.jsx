@@ -7,6 +7,7 @@ import { fetchJson } from '../../services/api';
 import { useTheme } from '../../context/ThemeContext';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { EmptyState, ErrorBanner, SeoHead, SkeletonGrid } from '../../components/common/StateFeedback';
+import { resolveAssetUrl } from '../../components/common/ImageUploadField';
 import { PROJECT_FALLBACK_COVERS as FALLBACK_COVERS } from '../../utils/showcaseData';
 
 export default function ProjectsPage() {
@@ -39,7 +40,7 @@ export default function ProjectsPage() {
   const galleryItems = useMemo(
     () =>
       projects.map((p, idx) => ({
-        image: p.coverImage || FALLBACK_COVERS[idx % FALLBACK_COVERS.length],
+        image: resolveAssetUrl(p.coverImage) || FALLBACK_COVERS[idx % FALLBACK_COVERS.length],
         text: p.title,
         description: p.tagline || p.overview,
         slug: p.slug
@@ -119,8 +120,8 @@ export default function ProjectsPage() {
           {filtered.map(project => (
             <article key={project._id} className="surface-card rounded-2xl p-6 flex flex-col justify-between gap-5">
               <div className="space-y-3">
-                {project.coverImage && (
-                  <img src={project.coverImage} alt={project.title} className="w-full h-40 object-cover rounded-xl" />
+                {resolveAssetUrl(project.coverImage) && (
+                  <img src={resolveAssetUrl(project.coverImage)} alt={project.title} className="w-full h-40 object-cover rounded-xl" />
                 )}
                 <div className="flex items-center justify-between text-xs">
                   <span className="px-2.5 py-1 rounded-full border" style={{ borderColor: 'var(--border-subtle)' }}>

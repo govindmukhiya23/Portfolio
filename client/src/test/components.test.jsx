@@ -8,6 +8,7 @@ import VaporType from '../animations/VaporType';
 import SpeedingText from '../animations/SpeedingText';
 import ShatterType from '../animations/ShatterType';
 import NotFoundPage from '../pages/public/NotFoundPage';
+import { resolveAssetUrl } from '../components/common/ImageUploadField';
 
 function ThemeProbe() {
   const { theme, toggleTheme } = useTheme();
@@ -58,5 +59,11 @@ describe('Animations & Theme System', () => {
       </MemoryRouter>
     );
     expect(screen.getByText(/Return Home/i)).toBeInTheDocument();
+  });
+
+  it('safely resolves string and legacy object image URLs', () => {
+    expect(resolveAssetUrl({ url: '', publicId: '' })).toBe('');
+    expect(resolveAssetUrl({ url: 'https://example.com/a.png' })).toBe('https://example.com/a.png');
+    expect(resolveAssetUrl('/uploads/pic.png')).toMatch(/\/uploads\/pic\.png$/);
   });
 });

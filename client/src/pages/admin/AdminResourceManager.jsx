@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Copy, Edit3, Check, X } from 'lucide-react';
 import { api, fetchJson } from '../../services/api';
 import { EmptyState, ErrorBanner, SkeletonGrid } from '../../components/common/StateFeedback';
-import ImageUploadField from '../../components/common/ImageUploadField';
+import ImageUploadField, { resolveAssetUrl } from '../../components/common/ImageUploadField';
 
 export const RESOURCE_CONFIGS = {
   projects: {
@@ -134,10 +134,11 @@ export default function AdminResourceManager({ resource }) {
   const [formState, setFormState] = useState({});
   const [selectedIds, setSelectedIds] = useState([]);
 
-  const { data: items = [], isLoading, isError, refetch } = useQuery({
+  const { data: rawItems, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin', resource],
     queryFn: () => fetchJson(`/admin/${resource}`)
   });
+  const items = Array.isArray(rawItems) ? rawItems : [];
 
   const saveMutation = useMutation({
     mutationFn: async payload => {
@@ -153,6 +154,14 @@ export default function AdminResourceManager({ resource }) {
       setFormState({});
     }
   });
+
+  useEffect(() => {
+    setEditing(null);
+    setFormState({});
+    setSelectedIds([]);
+    setSearch('');
+    saveMutation.reset();
+  }, [resource]);
 
   const deleteMutation = useMutation({
     mutationFn: id => api.delete(`/admin/${resource}/${id}`),
@@ -191,7 +200,11 @@ export default function AdminResourceManager({ resource }) {
       setEditing('new');
       return;
     }
-    setFormState({ ...item });
+    const normalized = { ...item };
+    config.fields.forEach(f => {
+      if (f.type === 'image') normalized[f.name] = resolveAssetUrl(normalized[f.name]);
+    });
+    setFormState(normalized);
     setEditing(item._id);
   };
 
@@ -352,6 +365,12 @@ export default function AdminResourceManager({ resource }) {
               );
             })}
           </div>
+
+          {saveMutation.isError && (
+            <p className="text-xs text-red-400 bg-red-500/10 p-2.5 rounded-xl">
+              {saveMutation.error?.response?.data?.message || 'Failed to save changes.'}
+            </p>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 rounded-full text-xs surface-card cursor-pointer">Cancel</button>

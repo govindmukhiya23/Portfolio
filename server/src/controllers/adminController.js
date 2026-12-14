@@ -635,8 +635,8 @@ export async function getAnalyticsSummary(_req, res, next) {
       Visitor.countDocuments(),
       Visitor.find()
         .sort({ lastSeenAt: -1 })
-        .limit(25)
-        .select('visitorId name visitCount lastPath deviceCategory firstSeenAt lastSeenAt')
+        .limit(100)
+        .select('visitorId name visitCount lastPath pathsVisited deviceCategory firstSeenAt lastSeenAt')
         .lean()
     ]);
     res.json({ success: true, data: { byEvent, topPaths, devices, totalVisitors, recentVisitors } });
