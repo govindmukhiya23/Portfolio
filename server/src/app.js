@@ -98,6 +98,10 @@ export function createApp() {
     }
   });
 
+  app.get('/', (_req, res) => {
+    res.json({ success: true, service: 'govind-portfolio-api', health: '/api/v1/health' });
+  });
+
   app.get('/api/v1/health', (_req, res) => {
     res.json({ success: true, status: 'ok', timestamp: new Date().toISOString() });
   });
