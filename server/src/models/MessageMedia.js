@@ -24,14 +24,15 @@ export const Message = mongoose.model('Message', messageSchema);
 
 const mediaSchema = new mongoose.Schema(
   {
-    fileName: { type: String, required: true },
+    fileName: { type: String, required: true, index: true },
     originalName: { type: String, required: true },
     mimeType: { type: String, required: true },
     size: { type: Number, required: true },
     url: { type: String, required: true },
+    data: { type: Buffer, select: false },
     category: { type: String, enum: ['image', 'video', 'pdf', 'other'], default: 'image' },
     altText: { type: String, default: '' },
-    storageDriver: { type: String, default: 'local' }
+    storageDriver: { type: String, default: 'mongodb' }
   },
   { timestamps: true }
 );

@@ -342,14 +342,17 @@ export async function uploadMedia(req, res, next) {
           ? 'pdf'
           : 'other';
 
+    const data = fs.readFileSync(req.file.path);
     const media = await Media.create({
       fileName: req.file.filename,
       originalName: req.file.originalname,
       mimeType: mime,
       size: req.file.size,
       url: `/uploads/${req.file.filename}`,
+      data,
       category,
-      altText: req.body.altText || ''
+      altText: req.body.altText || '',
+      storageDriver: 'mongodb'
     });
 
     await recordAudit({ admin: req.admin, action: 'upload', resource: 'media', resourceId: media._id, ipAddress: req.ip });
@@ -390,6 +393,18 @@ export async function uploadResumePdf(req, res, next) {
     }
     const isDefault = req.body.isDefault === 'true' || req.body.isDefault === true;
     if (isDefault) await Resume.updateMany({}, { $set: { isDefault: false } });
+
+    const pdfBuffer = fs.readFileSync(req.file.path);
+    await Media.create({
+      fileName: req.file.filename,
+      originalName: req.file.originalname,
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+      url: `/uploads/${req.file.filename}`,
+      data: pdfBuffer,
+      category: 'pdf',
+      storageDriver: 'mongodb'
+    });
 
     const resume = await Resume.create({
       title: req.body.title || req.file.originalname.replace(/\.pdf$/i, ''),

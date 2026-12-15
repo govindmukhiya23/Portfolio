@@ -14,7 +14,7 @@ import { CodingStat } from '../models/CodingStat.js';
 import { GithubRepository } from '../models/GithubRepository.js';
 import { PlatformAccount } from '../models/PlatformAccount.js';
 import { Activity } from '../models/Activity.js';
-import { Message } from '../models/MessageMedia.js';
+import { Message, Media } from '../models/MessageMedia.js';
 import { AnimationSetting, Page, Section, SiteSetting, ThemeSetting } from '../models/Settings.js';
 import { Analytics, Visitor } from '../models/Logs.js';
 import { sendContactNotification } from '../services/emailService.js';
@@ -235,6 +235,11 @@ export async function downloadResume(req, res, next) {
       const filePath = path.join(UPLOAD_DIR, safeFile);
       if (fs.existsSync(filePath)) {
         return res.download(filePath, resume.fileName);
+      }
+      const media = await Media.findOne({ fileName: safeFile }).select('+data').lean();
+      if (media?.data) {
+        const buf = Buffer.isBuffer(media.data) ? media.data : Buffer.from(media.data.buffer || media.data);
+        return res.attachment(resume.fileName).type('application/pdf').send(buf);
       }
       return res.status(404).json({ success: false, message: 'Resume file missing on server' });
     }

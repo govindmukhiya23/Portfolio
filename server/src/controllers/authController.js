@@ -41,7 +41,7 @@ async function createSessionAndCookies(res, admin, req) {
 
   res.cookie('accessToken', accessToken, cookieOptions(15 * 60 * 1000));
   res.cookie('refreshToken', rawRefresh, cookieOptions(7 * 24 * 60 * 60 * 1000));
-  return accessToken;
+  return { accessToken, refreshToken: rawRefresh };
 }
 
 export async function login(req, res, next) {
@@ -75,13 +75,14 @@ export async function login(req, res, next) {
     admin.lastLoginAt = new Date();
     await admin.save();
 
-    const accessToken = await createSessionAndCookies(res, admin, req);
+    const { accessToken, refreshToken } = await createSessionAndCookies(res, admin, req);
     await recordAudit({ admin, action: 'login_success', resource: 'auth', ipAddress: req.ip });
 
     res.json({
       success: true,
       data: {
         accessToken,
+        refreshToken,
         admin: {
           id: admin._id,
           name: admin.name,
@@ -123,8 +124,8 @@ export async function refresh(req, res, next) {
     session.revokedAt = new Date();
     await session.save();
 
-    const accessToken = await createSessionAndCookies(res, admin, req);
-    res.json({ success: true, data: { accessToken } });
+    const { accessToken, refreshToken } = await createSessionAndCookies(res, admin, req);
+    res.json({ success: true, data: { accessToken, refreshToken } });
   } catch (err) {
     next(err);
   }
@@ -132,7 +133,7 @@ export async function refresh(req, res, next) {
 
 export async function logout(req, res, next) {
   try {
-    const rawRefresh = req.cookies?.refreshToken;
+    const rawRefresh = req.cookies?.refreshToken || req.body?.refreshToken;
     if (rawRefresh) {
       await Session.updateOne({ refreshTokenHash: hashToken(rawRefresh) }, { $set: { revokedAt: new Date() } });
     }
@@ -168,10 +169,10 @@ export async function changePassword(req, res, next) {
       { adminId: admin._id, revokedAt: { $exists: false } },
       { $set: { revokedAt: new Date() } }
     );
-    const accessToken = await createSessionAndCookies(res, admin, req);
+    const { accessToken, refreshToken } = await createSessionAndCookies(res, admin, req);
     await recordAudit({ admin, action: 'password_changed', resource: 'auth', ipAddress: req.ip });
 
-    res.json({ success: true, message: 'Password updated', data: { accessToken } });
+    res.json({ success: true, message: 'Password updated', data: { accessToken, refreshToken } });
   } catch (err) {
     next(err);
   }
